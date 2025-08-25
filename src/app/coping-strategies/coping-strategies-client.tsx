@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,52 +15,40 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { getCopingStrategies } from "./actions";
 import { useToast } from "@/hooks/use-toast";
 
-const copingStrategySchema = z.object({
+const painExperienceSchema = z.object({
   painExperience: z
     .string()
-    .min(20, { message: "Please describe your pain in at least 20 characters." }),
-  currentMood: z.string({ required_error: "Please select your current mood." }),
-  relevantHistory: z
-    .string()
-    .min(20, {
-      message: "Please provide at least 20 characters of relevant history.",
-    }),
+    .min(10, { message: "Please tell me a little more." }),
 });
 
 const moods = ["Calm", "Happy", "Neutral", "Sad", "Anxious"];
 
+type ConversationStep = "start" | "mood" | "history" | "loading" | "result";
+
 export default function CopingStrategiesClient() {
-  const [isLoading, setIsLoading] = useState(false);
+  const [conversationStep, setConversationStep] = useState<ConversationStep>("start");
   const [result, setResult] = useState<string | null>(null);
   const { toast } = useToast();
+  
+  const [painExperience, setPainExperience] = useState("");
+  const [currentMood, setCurrentMood] = useState("");
+  const [relevantHistory, setRelevantHistory] = useState("");
+  
+  const [currentMessage, setCurrentMessage] = useState("");
 
-  const form = useForm<z.infer<typeof copingStrategySchema>>({
-    resolver: zodResolver(copingStrategySchema),
-    defaultValues: {
-      painExperience: "",
-      currentMood: "",
-      relevantHistory: "",
-    },
+  const form = useForm<{ painExperience: string }>({
+    resolver: zodResolver(painExperienceSchema),
   });
 
-  async function onSubmit(values: z.infer<typeof copingStrategySchema>) {
-    setIsLoading(true);
-    setResult(null);
-
-    const response = await getCopingStrategies(values);
+  const generateStrategies = async (history: string) => {
+    setRelevantHistory(history);
+    setConversationStep("loading");
+    
+    const response = await getCopingStrategies({ painExperience, currentMood, relevantHistory: history });
 
     if (response.error) {
       toast({
@@ -68,11 +56,110 @@ export default function CopingStrategiesClient() {
         description: response.error,
         variant: "destructive",
       });
+      setConversationStep("start"); // Reset on error
     } else if (response.strategies) {
       setResult(response.strategies);
+      setConversationStep("result");
     }
-    
-    setIsLoading(false);
+  };
+
+  const handlePainSubmit = (values: { painExperience: string }) => {
+    setPainExperience(values.painExperience);
+    setConversationStep("mood");
+  };
+
+  const handleMoodSelect = (mood: string) => {
+    setCurrentMood(mood);
+    setConversationStep("history");
+  };
+
+  const handleHistorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    generateStrategies(currentMessage);
+    setCurrentMessage("");
+  }
+  
+  const handleStartOver = () => {
+    setConversationStep("start");
+    setResult(null);
+    setPainExperience("");
+    setCurrentMood("");
+    setRelevantHistory("");
+    setCurrentMessage("");
+    form.reset();
+  }
+
+  const renderContent = () => {
+    switch (conversationStep) {
+      case "start":
+        return (
+          <form onSubmit={form.handleSubmit(handlePainSubmit)} className="space-y-4">
+            <Textarea
+              {...form.register("painExperience")}
+              placeholder="e.g., A dull ache in my lower back, feeling overwhelmed by work..."
+              className="resize-y min-h-[120px]"
+              autoFocus
+            />
+            {form.formState.errors.painExperience && <p className="text-sm font-medium text-destructive">{form.formState.errors.painExperience.message}</p>}
+            <Button type="submit" className="w-full">Continue</Button>
+          </form>
+        );
+      case "mood":
+        return (
+          <div className="flex flex-wrap gap-2 justify-center animate-in fade-in-50 duration-500">
+            {moods.map(mood => (
+              <Button key={mood} variant="outline" size="lg" onClick={() => handleMoodSelect(mood)}>{mood}</Button>
+            ))}
+          </div>
+        );
+      case "history":
+        return (
+          <form onSubmit={handleHistorySubmit} className="space-y-4 animate-in fade-in-50 duration-500">
+            <Textarea
+              value={currentMessage}
+              onChange={(e) => setCurrentMessage(e.target.value)}
+              placeholder="e.g., Diagnosed with arthritis, recently had surgery, stressful week at work..."
+              className="resize-y min-h-[120px]"
+              autoFocus
+            />
+             <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" onClick={() => generateStrategies('Not provided')}>Skip</Button>
+                <Button type="submit">
+                  Finish <Send className="ml-2 h-4 w-4"/>
+                </Button>
+             </div>
+          </form>
+        )
+      case "loading":
+        return (
+          <div className="flex flex-col items-center justify-center gap-4 p-8">
+            <Loader2 className="h-8 w-8 animate-spin text-accent" />
+            <p className="text-muted-foreground">Generating your strategies...</p>
+          </div>
+        );
+      default:
+        return null;
+    }
+  }
+  
+  const getHeaderText = () => {
+    switch(conversationStep) {
+      case 'start': return "What's on your mind today?";
+      case 'mood': return "How are you feeling right now?";
+      case 'history': return "Anything else relevant to share?";
+      case 'loading': return "Just a moment";
+      default: return "What's on your mind today?";
+    }
+  }
+  
+  const getHeaderDescription = () => {
+    switch(conversationStep) {
+      case 'start': return "Describe your struggle or pain to get personalized support.";
+      case 'mood': return "Select the mood that best fits.";
+      case 'history': return "This helps to further personalize your strategies (optional).";
+      case 'loading': return "The AI is tailoring suggestions for you.";
+      default: return "";
+    }
   }
 
   return (
@@ -81,7 +168,7 @@ export default function CopingStrategiesClient() {
         <Card className="animate-in fade-in-50 duration-500">
           <CardHeader>
             <CardTitle className="font-headline flex items-center gap-2">
-              <Sparkles className="text-accent"/>
+              <Sparkles className="text-accent" />
               Your Personalized Strategies
             </CardTitle>
             <CardDescription>
@@ -90,14 +177,14 @@ export default function CopingStrategiesClient() {
           </CardHeader>
           <CardContent className="prose prose-stone dark:prose-invert max-w-none">
             {result.split('\n').map((line, index) => {
-                if (line.startsWith('* ') || line.startsWith('- ')) {
-                    return <p key={index} className="flex items-start"><span className="mr-2 mt-1">•</span><span>{line.substring(2)}</span></p>;
-                }
-                return <p key={index}>{line}</p>;
+              if (line.startsWith('* ') || line.startsWith('- ')) {
+                return <p key={index} className="flex items-start"><span className="mr-2 mt-1">•</span><span>{line.substring(2)}</span></p>;
+              }
+              return <p key={index}>{line}</p>;
             })}
           </CardContent>
           <CardFooter>
-            <Button onClick={() => setResult(null)} variant="outline">Start Over</Button>
+            <Button onClick={handleStartOver} variant="outline">Start Over</Button>
           </CardFooter>
         </Card>
       ) : (
@@ -105,90 +192,14 @@ export default function CopingStrategiesClient() {
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-headline flex items-center justify-center gap-2">
               <Sparkles className="text-accent" />
-              What's on your mind today?
+              {getHeaderText()}
             </CardTitle>
             <CardDescription>
-              Describe how you're feeling to get personalized support.
+              {getHeaderDescription()}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="painExperience"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Describe your current struggle or pain</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="e.g., A dull ache in my lower back, feeling overwhelmed by work..."
-                          className="resize-y min-h-[120px]"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="currentMood"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Select your current mood</FormLabel>
-                      <FormControl>
-                        <RadioGroup
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                          className="flex flex-wrap gap-4 pt-2"
-                        >
-                          {moods.map((mood) => (
-                            <FormItem
-                              key={mood}
-                              className="flex items-center space-x-2 space-y-0"
-                            >
-                              <FormControl>
-                                <RadioGroupItem value={mood} />
-                              </FormControl>
-                              <FormLabel className="font-normal">{mood}</FormLabel>
-                            </FormItem>
-                          ))}
-                        </RadioGroup>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="relevantHistory"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Provide any relevant context (optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="e.g., Diagnosed with arthritis, recently had surgery, stressful week at work..."
-                          className="resize-y"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" disabled={isLoading} className="w-full">
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Generating...
-                    </>
-                  ) : (
-                    "Get My Strategies"
-                  )}
-                </Button>
-              </form>
-            </Form>
+            {renderContent()}
           </CardContent>
         </Card>
       )}

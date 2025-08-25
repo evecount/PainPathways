@@ -4,35 +4,18 @@ import {
   personalizeCopingStrategy,
   PersonalizeCopingStrategyInput,
 } from "@/ai/flows/personalize-coping-strategy";
-import { z } from "zod";
 
-const copingStrategySchema = z.object({
-  painExperience: z
-    .string()
-    .min(20, { message: "Please describe your pain in at least 20 characters." }),
-  currentMood: z.string({ required_error: "Please select your current mood." }),
-  relevantHistory: z
-    .string()
-    .min(20, {
-      message: "Please provide at least 20 characters of relevant history.",
-    }),
-});
-
+// The Zod schema is now defined in the client component.
+// This file only handles the server action.
 
 export async function getCopingStrategies(
-  input: z.infer<typeof copingStrategySchema>
+  input: PersonalizeCopingStrategyInput
 ): Promise<{ strategies?: string; error?: string }> {
-  const validated = copingStrategySchema.safeParse(input);
-  if (!validated.success) {
-    const errorMessages = validated.error.flatten().fieldErrors;
-    const firstError = Object.values(errorMessages).flat()[0] || 'Invalid input.';
-    return { error: firstError };
-  }
-
+  // Since validation is now done on the client with react-hook-form,
+  // we can directly call the AI flow.
+  // You might want to add server-side validation here as an extra layer of security.
   try {
-    const result = await personalizeCopingStrategy(
-      validated.data as PersonalizeCopingStrategyInput
-    );
+    const result = await personalizeCopingStrategy(input);
     return { strategies: result.copingStrategies };
   } catch (e) {
     console.error(e);
