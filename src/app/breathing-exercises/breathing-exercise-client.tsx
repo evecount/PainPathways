@@ -22,18 +22,25 @@ export default function BreathingExerciseClient() {
   const synth = useRef<Tone.Synth | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    // Initialize synth on the client side
-    if (typeof window !== "undefined") {
-      synth.current = new Tone.Synth({
-        oscillator: { type: "sine" },
-        envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 1 },
-      }).toDestination();
+  const initializeAudio = async () => {
+    if (Tone.context.state !== "running") {
+      await Tone.start();
     }
+    if (!synth.current) {
+        synth.current = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 1 },
+        }).toDestination();
+    }
+  }
 
+  useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
-      Tone.context.dispose();
+      synth.current?.dispose();
+      // It's good practice to dispose the context if you're done with the page,
+      // but only if you are sure no other components use it.
+      // For this app, let's not dispose the context to avoid issues.
     };
   }, []);
 
@@ -72,7 +79,7 @@ export default function BreathingExerciseClient() {
   }, [isActive, countdown]);
 
   const handleStart = async () => {
-    await Tone.start();
+    await initializeAudio();
     setIsActive(true);
     runCycle();
   };
@@ -80,6 +87,7 @@ export default function BreathingExerciseClient() {
   const handlePause = () => {
     setIsActive(false);
     if (timerRef.current) clearTimeout(timerRef.current);
+    synth.current?.releaseAll();
     setPhase("idle");
     setCountdown(0);
   };
