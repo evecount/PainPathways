@@ -26,7 +26,7 @@ const initialMoodData = [
   { name: "Today", mood: 0 },
 ];
 
-export default function MoodTrackerClient({ isDashboard = false }: { isDashboard?: boolean }) {
+export default function MoodTrackerClient() {
   const [moodData, setMoodData] = useState(initialMoodData);
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const { toast } = useToast();
@@ -66,10 +66,6 @@ export default function MoodTrackerClient({ isDashboard = false }: { isDashboard
       ))}
     </div>
   );
-
-  if (isDashboard) {
-    return <MoodSelector />;
-  }
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-8">

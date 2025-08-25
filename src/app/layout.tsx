@@ -28,7 +28,7 @@ export default function RootLayout({
         <SidebarProvider>
           <div className="relative flex min-h-screen">
             <AppSidebar />
-            <div className="flex-1 overflow-auto">
+            <div className="flex-1 overflow-auto bg-background">
               {children}
             </div>
           </div>

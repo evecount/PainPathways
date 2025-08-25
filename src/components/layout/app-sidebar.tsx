@@ -5,6 +5,7 @@ import {
   HeartPulse,
   Home,
   LayoutDashboard,
+  MessageSquareHeart,
   Smile,
   Waves,
   Wind,
@@ -24,8 +25,8 @@ import Link from "next/link";
 const navItems = [
   {
     href: "/",
-    label: "Dashboard",
-    icon: LayoutDashboard,
+    label: "AI Assistant",
+    icon: MessageSquareHeart,
   },
   {
     href: "/coping-strategies",

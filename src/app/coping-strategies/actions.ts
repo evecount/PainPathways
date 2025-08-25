@@ -6,7 +6,7 @@ import {
 } from "@/ai/flows/personalize-coping-strategy";
 import { z } from "zod";
 
-export const copingStrategySchema = z.object({
+const copingStrategySchema = z.object({
   painExperience: z
     .string()
     .min(20, { message: "Please describe your pain in at least 20 characters." }),
@@ -17,6 +17,7 @@ export const copingStrategySchema = z.object({
       message: "Please provide at least 20 characters of relevant history.",
     }),
 });
+
 
 export async function getCopingStrategies(
   input: z.infer<typeof copingStrategySchema>
