@@ -24,7 +24,7 @@ const meditationSchema = z.object({
 
 export default function GuidedMeditationClient() {
   const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<{ script: string; audioDataUri: string } | null>(null);
+  const [result, setResult] = useState<{ script: string; } | null>(null);
   const { toast } = useToast();
 
   const form = useForm<{ topic: string }>({
@@ -64,7 +64,7 @@ export default function GuidedMeditationClient() {
             Guided Meditation
           </CardTitle>
           <CardDescription>
-            {result ? "Listen to your personalized meditation." : "Enter a topic to generate a guided meditation."}
+            {result ? "Read your personalized meditation." : "Enter a topic to generate a guided meditation."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -72,15 +72,10 @@ export default function GuidedMeditationClient() {
             <div className="flex flex-col items-center justify-center gap-4 p-8">
               <Loader2 className="h-8 w-8 animate-spin text-accent" />
               <p className="text-muted-foreground">Generating your meditation...</p>
-              <p className="text-sm text-muted-foreground/80">(This may take up to a minute)</p>
             </div>
           ) : result ? (
              <div className="space-y-4">
-               <audio controls autoPlay className="w-full">
-                 <source src={result.audioDataUri} type="audio/wav" />
-                 Your browser does not support the audio element.
-               </audio>
-                <Card className="max-h-60 overflow-y-auto">
+                <Card className="max-h-80 overflow-y-auto">
                     <CardContent className="p-4">
                         <p className="text-muted-foreground whitespace-pre-wrap">{result.script}</p>
                     </CardContent>
