@@ -27,11 +27,6 @@ import Link from "next/link";
 const navItems = [
   {
     href: "/",
-    label: "AI Assistant",
-    icon: MessageSquareHeart,
-  },
-  {
-    href: "/coping-strategies",
     label: "Coping Strategies",
     icon: HeartPulse,
   },
