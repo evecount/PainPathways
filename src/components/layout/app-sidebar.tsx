@@ -9,6 +9,7 @@ import {
   Smile,
   Waves,
   Wind,
+  Wand,
 } from "lucide-react";
 import {
   Sidebar,
@@ -42,6 +43,11 @@ const navItems = [
     href: "/breathing-exercises",
     label: "Breathing Exercises",
     icon: Wind,
+  },
+  {
+    href: "/guided-meditation",
+    label: "Guided Meditation",
+    icon: Wand,
   },
   {
     href: "/education",
