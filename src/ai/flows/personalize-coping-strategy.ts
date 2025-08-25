@@ -23,8 +23,8 @@ export type PersonalizeCopingStrategyInput = z.infer<
 
 const PersonalizeCopingStrategyOutputSchema = z.object({
   copingStrategies: z
-    .string()
-    .describe('A list of personalized coping strategies for the user.'),
+    .array(z.string())
+    .describe('An array of personalized coping strategies for the user.'),
 });
 export type PersonalizeCopingStrategyOutput = z.infer<
   typeof PersonalizeCopingStrategyOutputSchema
@@ -42,13 +42,13 @@ const prompt = ai.definePrompt({
   output: {schema: PersonalizeCopingStrategyOutputSchema},
   prompt: `You are an AI assistant designed to provide personalized coping strategies for users experiencing pain.
 
-  Based on the user's input regarding their pain experience, current mood, and relevant history, suggest coping strategies tailored to their specific needs.
+  Based on the user's input regarding their pain experience, current mood, and relevant history, suggest an array of coping strategies tailored to their specific needs.
 
   Pain Experience: {{{painExperience}}}
   Current Mood: {{{currentMood}}}
   Relevant History: {{{relevantHistory}}}
 
-  Provide a list of coping strategies that are practical, actionable, and relevant to the user's situation. Consider a variety of approaches, such as relaxation techniques, mindfulness exercises, physical activities, and cognitive strategies.
+  Provide an array of coping strategies that are practical, actionable, and relevant to the user's situation. Consider a variety of approaches, such as relaxation techniques, mindfulness exercises, physical activities, and cognitive strategies.
   `,
 });
 

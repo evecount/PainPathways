@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2, Sparkles, Send } from "lucide-react";
+import { Loader2, Sparkles, Send, ArrowLeft, ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { getCopingStrategies } from "./actions";
 import { useToast } from "@/hooks/use-toast";
+import { Progress } from "@/components/ui/progress";
 
 const painExperienceSchema = z.object({
   painExperience: z
@@ -31,7 +32,8 @@ type ConversationStep = "start" | "mood" | "history" | "loading" | "result";
 
 export default function CopingStrategiesClient() {
   const [conversationStep, setConversationStep] = useState<ConversationStep>("start");
-  const [result, setResult] = useState<string | null>(null);
+  const [strategies, setStrategies] = useState<string[]>([]);
+  const [currentStrategyIndex, setCurrentStrategyIndex] = useState(0);
   const { toast } = useToast();
   
   const [painExperience, setPainExperience] = useState("");
@@ -58,7 +60,8 @@ export default function CopingStrategiesClient() {
       });
       setConversationStep("start"); // Reset on error
     } else if (response.strategies) {
-      setResult(response.strategies);
+      setStrategies(response.strategies);
+      setCurrentStrategyIndex(0);
       setConversationStep("result");
     }
   };
@@ -81,7 +84,8 @@ export default function CopingStrategiesClient() {
   
   const handleStartOver = () => {
     setConversationStep("start");
-    setResult(null);
+    setStrategies([]);
+    setCurrentStrategyIndex(0)
     setPainExperience("");
     setCurrentMood("");
     setRelevantHistory("");
@@ -162,29 +166,42 @@ export default function CopingStrategiesClient() {
     }
   }
 
+  const isLastStrategy = currentStrategyIndex === strategies.length - 1;
+
   return (
     <div className="w-full max-w-2xl">
-      {result ? (
+      {conversationStep === 'result' && strategies.length > 0 ? (
         <Card className="animate-in fade-in-50 duration-500">
           <CardHeader>
             <CardTitle className="font-headline flex items-center gap-2">
               <Sparkles className="text-accent" />
-              Your Personalized Strategies
+              Your Personalized Strategy
             </CardTitle>
-            <CardDescription>
-              Here are some AI-suggested strategies just for you.
+             <CardDescription>
+              Here is an AI-suggested strategy just for you.
             </CardDescription>
+            <Progress value={((currentStrategyIndex + 1) / strategies.length) * 100} className="w-full mt-2" />
           </CardHeader>
-          <CardContent className="prose prose-stone dark:prose-invert max-w-none">
-            {result.split('\n').map((line, index) => {
-              if (line.startsWith('* ') || line.startsWith('- ')) {
-                return <p key={index} className="flex items-start"><span className="mr-2 mt-1">•</span><span>{line.substring(2)}</span></p>;
-              }
-              return <p key={index}>{line}</p>;
-            })}
+          <CardContent className="prose prose-stone dark:prose-invert max-w-none min-h-[150px]">
+            <p>{strategies[currentStrategyIndex]}</p>
           </CardContent>
-          <CardFooter>
-            <Button onClick={handleStartOver} variant="outline">Start Over</Button>
+          <CardFooter className="flex justify-between">
+            <Button 
+              onClick={() => setCurrentStrategyIndex(i => i - 1)} 
+              variant="outline"
+              disabled={currentStrategyIndex === 0}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4"/> Previous
+            </Button>
+            {isLastStrategy ? (
+                 <Button onClick={handleStartOver}>
+                    Finish <Sparkles className="ml-2 h-4 w-4" />
+                </Button>
+            ): (
+                <Button onClick={() => setCurrentStrategyIndex(i => i + 1)} >
+                    Next <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+            )}
           </CardFooter>
         </Card>
       ) : (
