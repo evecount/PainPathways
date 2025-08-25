@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   BookOpen,
@@ -10,8 +10,9 @@ import {
   Waves,
   Wind,
   Wand,
-  BookHeart
-} from "lucide-react";
+  BookHeart,
+  Book,
+} from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -20,39 +21,44 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarTrigger,
-} from "@/components/ui/sidebar";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+} from '@/components/ui/sidebar';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 
 const navItems = [
   {
-    href: "/",
-    label: "Coping Strategies",
+    href: '/',
+    label: 'Coping Strategies',
     icon: HeartPulse,
   },
   {
-    href: "/mood-tracker",
-    label: "Mood Tracker",
+    href: '/mood-tracker',
+    label: 'Mood Tracker',
     icon: Smile,
   },
   {
-    href: "/breathing-exercises",
-    label: "Breathing Exercises",
+    href: '/breathing-exercises',
+    label: 'Breathing Exercises',
     icon: Wind,
   },
   {
-    href: "/guided-meditation",
-    label: "Guided Meditation",
+    href: '/guided-meditation',
+    label: 'Guided Meditation',
     icon: Wand,
   },
   {
-    href: "/pain-journal",
-    label: "Pain Journal",
+    href: '/pain-journal',
+    label: 'Pain Journal',
     icon: BookHeart,
   },
   {
-    href: "/education",
-    label: "Pain Education",
+    href: '/resilience-story',
+    label: 'Resilience Story',
+    icon: Book,
+  },
+  {
+    href: '/education',
+    label: 'Pain Education',
     icon: BookOpen,
   },
 ];
@@ -64,10 +70,12 @@ export function AppSidebar() {
     <Sidebar variant="sidebar" collapsible="icon">
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
-           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
             <Waves className="h-5 w-5 text-accent-foreground" />
           </div>
-          <span className="text-lg font-semibold font-headline">Pain Pathways</span>
+          <span className="text-lg font-semibold font-headline">
+            Pain Pathways
+          </span>
         </div>
       </SidebarHeader>
       <SidebarContent>
